@@ -50,6 +50,13 @@ function createServer({ client, config, router, log = console }) {
           return;
         }
         const rpcResponse = await outboundServer.handleRequest(rpcRequest, client, { log });
+        // JSON-RPC notifications (e.g. notifications/initialized, no `id`) get no
+        // response body per spec — writing "null" would confuse strict MCP clients.
+        if (rpcResponse === null || rpcResponse === undefined) {
+          res.writeHead(202);
+          res.end();
+          return;
+        }
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(rpcResponse));
         return;

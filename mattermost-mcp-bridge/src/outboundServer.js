@@ -36,6 +36,25 @@ function jsonRpcError(id, code, message) {
 async function handleRequest(rpcRequest, client, { log = console } = {}) {
   const { method, params, id = null } = rpcRequest || {};
 
+  // MCP handshake — required by spec-compliant clients (e.g. langchain-mcp-adapters'
+  // MultiServerMCPClient) BEFORE they'll call tools/list or tools/call. Without this,
+  // the client fails with "Unknown method: initialize" and the connection never
+  // reaches tools/list at all — found while wiring this bridge to a real Orchestrator
+  // via config/channel_registry.yaml (see delfosti orchestrator repo's
+  // docs/Handoff_Completar_Conexion_Mattermost_Orquestador_Real_2026-08-02.md).
+  if (method === 'initialize') {
+    return jsonRpcResult(id, {
+      protocolVersion: (params && params.protocolVersion) || '2025-06-18',
+      capabilities: { tools: {} },
+      serverInfo: { name: 'mattermost-mcp-bridge', version: '1.0.0' },
+    });
+  }
+
+  // Notification (no `id`) — client sends this after initialize, no response expected.
+  if (method === 'notifications/initialized') {
+    return null;
+  }
+
   if (method === 'tools/list') {
     return jsonRpcResult(id, { tools: [MESSAGES_SEND_TOOL] });
   }

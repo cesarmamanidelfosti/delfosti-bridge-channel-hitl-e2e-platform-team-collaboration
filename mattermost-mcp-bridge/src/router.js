@@ -94,12 +94,22 @@ async function callTool(mcpUrl, toolName, args, opts) {
   return { raw: result, text, data };
 }
 
+// run_agent runs the FULL Doer+Judger pipeline synchronously before
+// responding — for a coding task, that includes the delegated agent-coder
+// ReAct loop polling the external coding-agent's async submit/status/result
+// cycle. Confirmed empirically, real E2E test 2026-08-02: a real code task
+// legitimately took 30s-140s+ depending on how much Sequential Thinking
+// reasoning it needed — the module default (30s, sized for the other, fast
+// lookup tools below) aborted the request every time with "This operation
+// was aborted" before the orchestrator could ever finish and reply.
+const RUN_AGENT_TIMEOUT_MS = 300_000;
+
 async function runAgent(config, prompt, platformContext) {
   return callTool(
     config.mcpRouterUrl,
     'run_agent',
     { prompt, platform_context: platformContext },
-    { apiKey: config.orchestratorApiKey }
+    { apiKey: config.orchestratorApiKey, timeoutMs: RUN_AGENT_TIMEOUT_MS }
   );
 }
 

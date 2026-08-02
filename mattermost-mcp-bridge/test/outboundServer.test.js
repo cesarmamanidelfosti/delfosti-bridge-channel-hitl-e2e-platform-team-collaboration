@@ -16,6 +16,26 @@ function fakeClient({ shouldFail = false } = {}) {
   };
 }
 
+test('initialize responde protocolVersion (echo del cliente) + capabilities.tools', async () => {
+  const client = fakeClient();
+  const res = await outboundServer.handleRequest(
+    { jsonrpc: '2.0', method: 'initialize', params: { protocolVersion: '2025-06-18' }, id: 0 },
+    client
+  );
+  assert.equal(res.result.protocolVersion, '2025-06-18');
+  assert.ok(res.result.capabilities.tools);
+  assert.equal(res.result.serverInfo.name, 'mattermost-mcp-bridge');
+});
+
+test('notifications/initialized no devuelve respuesta (es una notificación, no un request)', async () => {
+  const client = fakeClient();
+  const res = await outboundServer.handleRequest(
+    { jsonrpc: '2.0', method: 'notifications/initialized' },
+    client
+  );
+  assert.equal(res, null);
+});
+
 test('tools/list declara messages_send con el inputSchema del contrato', async () => {
   const client = fakeClient();
   const res = await outboundServer.handleRequest({ jsonrpc: '2.0', method: 'tools/list', id: 1 }, client);
