@@ -1,0 +1,41 @@
+# Stack propio y aislado del bridge — NO se fusiona con el docker-compose.yml
+# del orquestador (decisión arquitectónica §3 del documento de implementación).
+name: mattermost-mcp-bridge
+
+networks:
+  bridge_net:
+    driver: bridge
+  # Descomenta si el orchestrator/router-gateway corre en la MISMA máquina
+  # Docker: une este servicio a su red externa en vez de (o además de)
+  # bridge_net — mismo patrón que docs/Guia_Conexion_OpenCode_Self_Hosted_MCP.md §8.1.
+  # orchestrator_net:
+  #   external: true
+  #   name: <nombre-de-la-red-externa-del-orquestador>
+
+services:
+  mattermost-bridge:
+    build: .
+    container_name: mattermost-mcp-bridge
+    restart: unless-stopped
+    networks:
+      - bridge_net
+      # - orchestrator_net
+    env_file: .env
+    ports:
+      - "${BRIDGE_PORT:-8085}:8085"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8085/health | grep -q ok || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+# Seguridad (§9 de docs/Guia_Conexion_OpenCode_Self_Hosted_MCP.md, mismo criterio
+# aplicado aquí): si este servicio se expone fuera de una red privada —porque el
+# orchestrator vive en otra infraestructura—, ponlo detrás de un reverse proxy
+# (Nginx/Caddy) con autenticación, o usa un túnel privado (Tailscale/WireGuard).
+# Nunca publiques el puerto 8085 directamente a internet sin protección: el
+# endpoint POST /mcp no exige autenticación entrante por sí solo (fuera del
+# alcance del contrato de docs/Contrato_MCP_Canal_Mensajeria.md), y los slash
+# commands solo están protegidos por el token que Mattermost adjunta
+# (MATTERMOST_SLASH_TOKENS) — no reemplaza una capa de red segura.

@@ -1,0 +1,19 @@
+{
+  "name": "mattermost-mcp-bridge",
+  "version": "1.0.0",
+  "description": "Bridge Mattermost <-> MCP para HITL/E2E (reemplazo de services/openclaw para el canal Mattermost)",
+  "private": true,
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@mattermost/client": "^11.9.0",
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
